@@ -17,6 +17,24 @@ jobs:
           - uses: webfactory/ssh-agent@v0.5.3
             with:
                 ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          - name: Diagnose QEMU environment
+            run: |
+                echo "=== ENVIRONMENT ==="
+                uname -a
+                whoami
+                id
+
+                echo "=== QEMU ==="
+                qemu-system-aarch64 --version
+
+                echo "=== PORT 10022 ==="
+                ss -lntp | grep 10022 || true
+
+                echo "=== EXISTING QEMU processes ==="
+                ps aux | grep '[q]emu' || true
+
+                echo "=== KVM ==="
+                ls -l /dev/kvm || true
           - name: Run full test
             env:
               GIT_SSH_COMMAND: "ssh -o StrictHostKeyChecking=no"
