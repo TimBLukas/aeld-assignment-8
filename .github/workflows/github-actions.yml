@@ -28,7 +28,7 @@ jobs:
                 qemu-system-aarch64 --version
 
                 echo "=== PORT 10022 ==="
-                ss -lntp | grep 10022 || true
+                awk '$2 ~ /:2726$/ && $4 == "0A" {print}' /proc/net/tcp /proc/net/tcp6
 
                 echo "=== EXISTING QEMU processes ==="
                 ps aux | grep '[q]emu' || true
@@ -45,7 +45,19 @@ jobs:
           - name: Run full test
             env:
               GIT_SSH_COMMAND: "ssh -o StrictHostKeyChecking=no"
-            run: ./full-test.sh
+            run: |
+                ./full-test.sh &
+                test_pid=$!
+                while kill -0 "$test_pid" 2>/dev/null; do
+                    qemu_processes=$(ps -eo pid,stat,args | grep '[q]emu-system-aarch64' || true)
+                    if [ -n "$qemu_processes" ]; then
+                        echo "=== QEMU running; forwarded-port listener state ==="
+                        printf '%s\n' "$qemu_processes"
+                        awk '$2 ~ /:2726$/ && $4 == "0A" {print}' /proc/net/tcp /proc/net/tcp6
+                    fi
+                    sleep 10
+                done
+                wait "$test_pid"
           - name: Cleanup
             if: always()
             run: |
