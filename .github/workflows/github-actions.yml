@@ -17,6 +17,11 @@ jobs:
           - uses: webfactory/ssh-agent@v0.5.3
             with:
                 ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          - name: Configure QEMU SSH for IPv4
+            run: |
+                mkdir -p ~/.ssh
+                printf 'Host localhost\n    AddressFamily inet\n' >> ~/.ssh/config
+                chmod 600 ~/.ssh/config
           - name: Diagnose QEMU environment
             run: |
                 echo "=== ENVIRONMENT ==="
@@ -49,7 +54,7 @@ jobs:
                 ./full-test.sh &
                 test_pid=$!
                 while kill -0 "$test_pid" 2>/dev/null; do
-                    qemu_processes=$(ps -eo pid,stat,args | grep '[q]emu-system-aarch64' || true)
+                    qemu_processes=$(ps -C qemu-system-aarch64 -o pid,stat,args --no-headers || true)
                     if [ -n "$qemu_processes" ]; then
                         echo "=== QEMU running; forwarded-port listener state ==="
                         printf '%s\n' "$qemu_processes"
