@@ -36,8 +36,12 @@ jobs:
                 echo "=== KVM ==="
                 ls -l /dev/kvm || true
 
-                grep -i ':2328' /proc/net/tcp || true
-                grep -i ':2328' /proc/net/tcp6 || true
+                echo "=== CHECK PORT 10022 ==="
+                grep -i ':2726' /proc/net/tcp /proc/net/tcp6 || true
+
+                echo "=== CHECK PORT 9000 ==="
+                grep -i ':2328' /proc/net/tcp /proc/net/tcp6 || true
+
           - name: Run full test
             env:
               GIT_SSH_COMMAND: "ssh -o StrictHostKeyChecking=no"
